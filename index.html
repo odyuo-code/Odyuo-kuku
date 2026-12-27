@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>odyuo &amp; kuku — Pink Museum</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #fce7f3;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* Start Overlay (needed so mobile browsers allow song.mp3 autoplay) */
+    .start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, #fbcfe8 0%, #f472b6 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      color: #831843;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    .start-overlay.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .start-overlay h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 6vw, 2.8rem);
+      font-weight: 800;
+    }
+
+    .start-overlay p {
+      margin: 0 0 24px;
+      font-size: 1rem;
+      color: #9d174d;
+    }
+
+    .start-btn {
+      padding: 15px 34px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, #db2777, #9d174d);
+      border: 3px solid #fdf2f8;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(131, 24, 67, 0.35);
+      transition: transform 0.2s ease;
+    }
+
+    .start-btn:active { transform: scale(0.95); }
+
+    /* Museum Viewport */
+    .viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #fbcfe8 0%, #f9a8d4 62%, #f472b6 62%, #be185d 100%);
+    }
+
+    /* Scrolling Gallery Track */
+    .museum-track {
+      position: relative;
+      height: 100%;
+      width: 2800px;
+      will-change: transform;
+      transition: transform 0.1s linear;
+    }
+
+    /* Decorative Wall Molding & Baseboard */
+    .wall-trim-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 36px;
+      background: linear-gradient(180deg, #fdf2f8, #f9a8d4);
+      border-bottom: 4px solid #db2777;
+    }
+
+    .wall-panels {
+      position: absolute;
+      top: 56px;
+      left: 0;
+      right: 0;
+      height: calc(62% - 80px);
+      background-image: repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 220px,
+        rgba(219, 39, 119, 0.12) 220px,
+        rgba(219, 39, 119, 0.12) 224px
+      );
+    }
+
+    .baseboard {
+      position: absolute;
+      top: calc(62% - 24px);
+      left: 0;
+      right: 0;
+      height: 24px;
+      background: linear-gradient(180deg, #fdf2f8, #f472b6);
+      border-top: 3px solid #be185d;
+    }
+
+    /* Museum Floor */
+    .floor {
+      position: absolute;
+      top: 62%;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(180deg, #f9a8d4 0%, #f472b6 30%, #db2777 100%);
+      border-top: 4px solid #9d174d;
+    }
+
+    /* Picture Frames */
+    .exhibit {
+      position: absolute;
+      top: 12%;
+      width: 240px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-origin: center center;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.5s ease;
+      z-index: 4;
+    }
+
+    .exhibit.spotlit {
+      z-index: 12;
+      filter: drop-shadow(0 0 32px rgba(255, 255, 255, 0.9));
+    }
+
+    .spotlight-cone {
+      position: absolute;
+      top: -90px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 300px;
+      height: 360px;
+      background: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.48), transparent 72%);
+      opacity: 0.25;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    .exhibit.spotlit .spotlight-cone {
+      opacity: 1;
+    }
+
+    .frame {
+      width: 230px;
+      height: 175px;
+      padding: 12px;
+      background: linear-gradient(145deg, #fdf2f8, #f472b6, #9d174d);
+      border-radius: 10px;
+      box-shadow: 0 18px 34px rgba(131, 24, 67, 0.4), inset 0 0 0 3px #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 4px;
+      background: #fff;
+    }
+
+    .plaque {
+      margin-top: 12px;
+      padding: 6px 14px;
+      background: #fff;
+      color: #9d174d;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 2px solid #f472b6;
+      box-shadow: 0 6px 14px rgba(131, 24, 67, 0.2);
+    }
+
+    /* Enlarged Modal View when couple stops */
+    .zoom-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(131, 24, 67, 0.55);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    .zoom-modal.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .zoom-card {
+      max-width: 90vw;
+      max-height: 76vh;
+      padding: 14px;
+      background: linear-gradient(145deg, #fff, #fbcfe8);
+      border: 6px solid #db2777;
+      border-radius: 16px;
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.45);
+      transform: scale(0.55);
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      text-align: center;
+    }
+
+    .zoom-modal.show .zoom-card {
+      transform: scale(1);
+    }
+
+    .zoom-card img {
+      display: block;
+      max-width: 82vw;
+      max-height: 60vh;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .zoom-caption {
+      margin-top: 10px;
+      font-weight: 800;
+      color: #831843;
+      font-size: 16px;
+    }
+
+    /* Couple walking container */
+    .couple-holder {
+      position: fixed;
+      bottom: 8%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      width: 240px;
+      height: 210px;
+      pointer-events: none;
+    }
+
+    .couple-holder.walking .leg-a {
+      animation: stepA 0.55s ease-in-out infinite alternate;
+    }
+    .couple-holder.walking .leg-b {
+      animation: stepB 0.55s ease-in-out infinite alternate;
+    }
+    .couple-holder.walking .bob-body {
+      animation: bodyBob 0.275s ease-in-out infinite alternate;
+    }
+
+    .leg-a, .leg-b {
+      transform-box: fill-box;
+      transform-origin: top center;
+    }
+
+    @keyframes stepA {
+      from { transform: rotate(-16deg); }
+      to   { transform: rotate(16deg); }
+    }
+    @keyframes stepB {
+      from { transform: rotate(16deg); }
+      to   { transform: rotate(-16deg); }
+    }
+    @keyframes bodyBob {
+      from { transform: translateY(0px); }
+      to   { transform: translateY(-4px); }
+    }
+
+    /* Top status bar */
+    .hud {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.88);
+      color: #9d174d;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      border: 2px solid #f472b6;
+      box-shadow: 0 6px 16px rgba(131, 24, 67, 0.18);
+    }
+  </style>
+</head>
+<body>
+  <audio id="bg-song" src="./song.mp3" loop preload="auto"></audio>
+
+  <div id="startOverlay" class="start-overlay">
+    <h1>odyuo &amp; kuku</h1>
+    <p>A little walk through our pink museum</p>
+    <button id="startBtn" class="start-btn" type="button">Enter Museum 💖</button>
+  </div>
+
+  <div class="hud" id="hudText">Walking together...</div>
+
+  <div class="viewport">
+    <div id="museumTrack" class="museum-track">
+      <div class="wall-trim-top"></div>
+      <div class="wall-panels"></div>
+      <div class="baseboard"></div>
+      <div class="floor"></div>
+
+      <!-- Exhibit 1 -->
+      <div class="exhibit" id="ex1" style="left: 560px;">
+        <div class="spotlight-cone"></div>
+        <div class="frame">
+          <img src="./photo1.jpg" alt="Memory 1" />
+        </div>
+        <div class="plaque">Memory I</div>
+      </div>
+
+      <!-- Exhibit 2 -->
+      <div class="exhibit" id="ex2" style="left: 1300px;">
+        <div class="spotlight-cone"></div>
+        <div class="frame">
+          <img src="./photo2.jpg" alt="Memory 2" />
+        </div>
+        <div class="plaque">Memory II</div>
+      </div>
+
+      <!-- Exhibit 3 -->
+      <div class="exhibit" id="ex3" style="left: 2040px;">
+        <div class="spotlight-cone"></div>
+        <div class="frame">
+          <img src="./photo3.jpg" alt="Memory 3" />
+        </div>
+        <div class="plaque">Memory III</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cute Couple Holding Hands (odyuo & kuku) -->
+  <div id="couple" class="couple-holder">
+    <svg viewBox="0 0 240 210" width="240" height="210" aria-label="odyuo and kuku holding hands">
+      <!-- Ground Shadow -->
+      <ellipse cx="120" cy="196" rx="82" ry="10" fill="rgba(131, 24, 67, 0.25)" />
+
+      <!-- GUY: odyuo -->
+      <g class="bob-body" transform="translate(22, 16)">
+        <!-- Matching Pajama Legs -->
+        <rect class="leg-a" x="28" y="122" width="17" height="54" rx="8" fill="#fbcfe8" stroke="#be185d" stroke-width="2" />
+        <rect class="leg-b" x="51" y="122" width="17" height="54" rx="8" fill="#f9a8d4" stroke="#be185d" stroke-width="2" />
+        <!-- Shoes / Slippers -->
+        <ellipse cx="36" cy="176" rx="11" ry="6" fill="#9d174d" />
+        <ellipse cx="60" cy="176" rx="11" ry="6" fill="#9d174d" />
+
+        <!-- Pink Shirt -->
+        <rect x="20" y="66" width="56" height="62" rx="14" fill="#f472b6" stroke="#be185d" stroke-width="2.5" />
+        <!-- Shirt Name -->
+        <text x="48" y="102" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="900" letter-spacing="0.4">odyuo</text>
+
+        <!-- Head & Hair -->
+        <circle cx="48" cy="40" r="24" fill="#fed7aa" stroke="#be185d" stroke-width="2" />
+        <path d="M24,36 Q26,12 48,14 Q70,12 72,36 Q64,22 48,24 Q32,22 24,36 Z" fill="#1e1b18" />
+        <circle cx="40" cy="40" r="2.5" fill="#1e1b18" />
+        <circle cx="56" cy="40" r="2.5" fill="#1e1b18" />
+        <path d="M42,50 Q48,56 54,50" fill="none" stroke="#9d174d" stroke-width="2" stroke-linecap="round" />
+
+        <!-- Arm reaching right to hold hands -->
+        <path d="M72,82 Q90,94 98,108" fill="none" stroke="#f472b6" stroke-width="11" stroke-linecap="round" />
+        <circle cx="99" cy="109" r="6" fill="#fed7aa" />
+      </g>
+
+      <!-- GIRL: kuku -->
+      <g class="bob-body" transform="translate(120, 22)">
+        <!-- Matching Pajama Legs -->
+        <rect class="leg-b" x="28" y="116" width="16" height="54" rx="8" fill="#fbcfe8" stroke="#be185d" stroke-width="2" />
+        <rect class="leg-a" x="50" y="116" width="16" height="54" rx="8" fill="#f9a8d4" stroke="#be185d" stroke-width="2" />
+        <!-- Slippers -->
+        <ellipse cx="36" cy="170" rx="10" ry="6" fill="#9d174d" />
+        <ellipse cx="58" cy="170" rx="10" ry="6" fill="#9d174d" />
+
+        <!-- Pink Shirt -->
+        <rect x="20" y="62" width="54" height="60" rx="14" fill="#ec4899" stroke="#be185d" stroke-width="2.5" />
+        <!-- Shirt Name -->
+        <text x="47" y="97" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="900" letter-spacing="0.4">kuku</text>
+
+        <!-- Long Hair Back -->
+        <path d="M20,38 Q16,74 28,82 L66,82 Q78,74 74,38 Z" fill="#27201d" />
+        <!-- Head -->
+        <circle cx="47" cy="36" r="23" fill="#fed7aa" stroke="#be185d" stroke-width="2" />
+        <path d="M24,33 Q30,10 47,12 Q64,10 70,33 Q58,20 47,22 Q36,20 24,33 Z" fill="#27201d" />
+        <!-- Cute blush & smile -->
+        <circle cx="34" cy="40" r="3.5" fill="#fda4af" opacity="0.7" />
+        <circle cx="60" cy="40" r="3.5" fill="#fda4af" opacity="0.7" />
+        <circle cx="39" cy="36" r="2.4" fill="#1e1b18" />
+        <circle cx="55" cy="36" r="2.4" fill="#1e1b18" />
+        <path d="M41,46 Q47,52 53,46" fill="none" stroke="#9d174d" stroke-width="2" stroke-linecap="round" />
+
+        <!-- Arm reaching left to hold hands -->
+        <path d="M24,78 Q6,90 1,102" fill="none" stroke="#ec4899" stroke-width="11" stroke-linecap="round" />
+        <circle cx="1" cy="103" r="6" fill="#fed7aa" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- Enlarged Picture Modal -->
+  <div id="zoomModal" class="zoom-modal">
+    <div class="zoom-card">
+      <img id="zoomImg" src="" alt="Enlarged memory" />
+      <div id="zoomCaption" class="zoom-caption"></div>
+    </div>
+  </div>
+
+  <script>
+    const track = document.getElementById("museumTrack");
+    const couple = document.getElementById("couple");
+    const startOverlay = document.getElementById("startOverlay");
+    const startBtn = document.getElementById("startBtn");
+    const bgSong = document.getElementById("bg-song");
+    const hudText = document.getElementById("hudText");
+    const zoomModal = document.getElementById("zoomModal");
+    const zoomImg = document.getElementById("zoomImg");
+    const zoomCaption = document.getElementById("zoomCaption");
+
+    const stops = [
+      { el: document.getElementById("ex1"), centerX: 560 + 120, img: "./photo1.jpg", label: "Memory I" },
+      { el: document.getElementById("ex2"), centerX: 1300 + 120, img: "./photo2.jpg", label: "Memory II" },
+      { el: document.getElementById("ex3"), centerX: 2040 + 120, img: "./photo3.jpg", label: "Memory III" }
+    ];
+
+    let cameraX = 0;
+    let currentStopIdx = 0;
+    let paused = false;
+    let started = false;
+
+    function getMaxScroll() {
+      return 2600 - window.innerWidth / 2;
+    }
+
+    function updatePosition() {
+      const offset = window.innerWidth / 2 - cameraX;
+      track.style.transform = `translateX(${offset}px)`;
+    }
+
+    function triggerStop(stop) {
+      paused = true;
+      couple.classList.remove("walking");
+      stop.el.classList.add("spotlit");
+      hudText.textContent = `Watching ${stop.label} 💖`;
+
+      zoomImg.src = stop.img;
+      zoomCaption.textContent = stop.label;
+      zoomModal.classList.add("show");
+
+      setTimeout(() => {
+        zoomModal.classList.remove("show");
+        stop.el.classList.remove("spotlit");
+        currentStopIdx++;
+        paused = false;
+
+        if (currentStopIdx < stops.length) {
+          couple.classList.add("walking");
+          hudText.textContent = "Walking to the next photo...";
+        } else {
+          hudText.textContent = "Starting the walk again 💕";
+          setTimeout(() => {
+            cameraX = 120;
+            currentStopIdx = 0;
+            couple.classList.add("walking");
+          }, 1800);
+        }
+      }, 3600);
+    }
+
+    function animate() {
+      if (started && !paused) {
+        const speed = 2.1;
+        cameraX += speed;
+        if (cameraX > getMaxScroll()) cameraX = 120;
+
+        if (currentStopIdx < stops.length) {
+          const target = stops[currentStopIdx].centerX;
+          if (cameraX >= target) {
+            cameraX = target;
+            updatePosition();
+            triggerStop(stops[currentStopIdx]);
+            requestAnimationFrame(animate);
+            return;
+          }
+        }
+        updatePosition();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    startBtn.addEventListener("click", async () => {
+      startOverlay.classList.add("hide");
+      started = true;
+      cameraX = 140;
+      couple.classList.add("walking");
+      hudText.textContent = "Walking to Memory I...";
+      updatePosition();
+
+      try {
+        await bgSong.play();
+      } catch (_) {}
+    });
+
+    window.addEventListener("resize", updatePosition);
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
